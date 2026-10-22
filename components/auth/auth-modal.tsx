@@ -169,7 +169,7 @@ function AuthModalContent({ view, onClose }: AuthModalContentProps) {
       >
         {/* En-tête : logo centré + bouton de fermeture */}
         <div className="relative flex items-center justify-center px-6 pb-2 pt-8">
-          <BrandLogo iconSize={40} href="" />
+          <BrandLogo iconSize={40} priority useWordmarkFont />
 
           <button
             ref={closeButtonRef}

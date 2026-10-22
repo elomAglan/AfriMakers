@@ -1,6 +1,8 @@
-import type { Project, ProjectCategory } from '@/types/project';
+import type { Project, ProjectCategory, ProjectDetail } from '@/types/project';
+import { projectDetails } from '@/lib/project-details';
 
-export type { Project, ProjectCategory };
+export type { Project, ProjectCategory, ProjectDetail };
+export { projectDetails };
 
 export const COUNTRIES = [
   { name: "Nigeria", flag: "🇳🇬" },

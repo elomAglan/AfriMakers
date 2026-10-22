@@ -13,7 +13,7 @@ type BrandLogoProps = {
   priority?: boolean;
   /**
    * Utilise la police de marque extravagante « Lazy Arie » pour le nom.
-   * Réservé au header et au footer.
+   * Réservé au header, au footer et au modal d'authentification.
    */
   useWordmarkFont?: boolean;
   className?: string;

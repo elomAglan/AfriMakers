@@ -1,4 +1,9 @@
 // types/project.ts
+
+/* -------------------------------------------------------------------------- */
+/*  Catégories                                                                */
+/* -------------------------------------------------------------------------- */
+
 export type ProjectCategory =
   | 'Fintech'
   | 'AgriTech'
@@ -7,6 +12,10 @@ export type ProjectCategory =
   | 'EdTech'
   | 'Énergie & Climat'
   | 'Communauté';
+
+/* -------------------------------------------------------------------------- */
+/*  Projet (niveau liste / carte)                                             */
+/* -------------------------------------------------------------------------- */
 
 export interface Project {
   slug: string;
@@ -24,6 +33,62 @@ export interface Project {
   color: string;
   featured: boolean;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Projet (niveau détail — contenu enrichi, facultatif)                      */
+/* -------------------------------------------------------------------------- */
+
+export interface ProjectFeature {
+  title: string;
+  description: string;
+}
+
+export interface ProjectTech {
+  name: string;
+  category: string;
+  version?: string;
+}
+
+export interface ProjectTeamMember {
+  name: string;
+  role: string;
+  initials: string;
+  color: string;
+}
+
+export interface ProjectMilestone {
+  date: string;
+  title: string;
+  description: string;
+}
+
+export interface ProjectStat {
+  label: string;
+  value: string;
+}
+
+export interface ProjectLinks {
+  website?: string;
+  github?: string;
+  docs?: string;
+  demo?: string;
+}
+
+export interface ProjectDetailData {
+  longDescription: string;
+  features: ProjectFeature[];
+  techStack: ProjectTech[];
+  links: ProjectLinks;
+  team: ProjectTeamMember[];
+  milestones: ProjectMilestone[];
+  stats: ProjectStat[];
+}
+
+export type ProjectDetail = Project & ProjectDetailData;
+
+/* -------------------------------------------------------------------------- */
+/*  Filtres (page Explorer)                                                   */
+/* -------------------------------------------------------------------------- */
 
 export interface FilterState {
   search: string;
