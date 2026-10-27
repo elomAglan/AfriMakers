@@ -33,20 +33,45 @@ export function ProjectExplorer({ projects }: ProjectExplorerProps) {
     <div className="space-y-6">
       <SearchBar value={search} onChange={setSearch} />
 
-      <div className="flex flex-wrap gap-2">
-        {['Toutes les catégories', ...CATEGORIES].map((cat) => {
-          const active = category === cat;
+      <div className="-mx-5 mt-4 flex items-center gap-2 overflow-x-auto px-5 pb-2 lg:mx-0 lg:px-0">
+        <button
+          onClick={() => setCategory("Toutes les catégories")}
+          className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${
+            category === "Toutes les catégories"
+              ? "border-[#0C111D] bg-[#0C111D] text-white"
+              : "border-[#EAECF0] bg-white text-[#475467] hover:border-[#FF6154] hover:text-[#FF6154]"
+          }`}
+        >
+          Tous les projets{" "}
+          <span
+            className={`ml-1 rounded-md px-1.5 py-0.5 text-[11px] ${
+              category === "Toutes les catégories" ? "bg-white/20" : "bg-[#F2F4F7]"
+            }`}
+          >
+            {projects.length}
+          </span>
+        </button>
+
+        {CATEGORIES.map((cat) => {
+          const count = projects.filter((p) => p.category === cat).length;
           return (
             <button
               key={cat}
               onClick={() => setCategory(cat)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                active
-                  ? 'bg-gray-900 text-white'
-                  : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+              className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${
+                category === cat
+                  ? "border-[#0C111D] bg-[#0C111D] text-white"
+                  : "border-[#EAECF0] bg-white text-[#475467] hover:border-[#FF6154] hover:text-[#FF6154]"
               }`}
             >
-              {cat}
+              {cat}{" "}
+              <span
+                className={`ml-1 rounded-md px-1.5 py-0.5 text-[11px] ${
+                  category === cat ? "bg-white/20" : "bg-[#F2F4F7]"
+                }`}
+              >
+                {count}
+              </span>
             </button>
           );
         })}

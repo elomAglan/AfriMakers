@@ -1,14 +1,20 @@
-// components/public/projets/ProjectCard.tsx
-import Link from 'next/link';
-import { ArrowRight, MessageCircle, ThumbsUp } from 'lucide-react';
-import { Project, flagOf } from '@/lib/data';
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowRight, ArrowUp, MessageCircle } from "lucide-react";
+import { Project, flagOf } from "@/lib/data";
+import ProjectCommentsModal from "@/components/public/home/project-comments-modal";
 
 interface ProjectCardProps {
   project: Project;
 }
 
 export function ProjectCard({ project }: ProjectCardProps) {
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [voted, setVoted] = useState(false);
   return (
+    <>
     <article className="group flex flex-col rounded-2xl border border-gray-100 bg-white p-5 transition-shadow hover:shadow-md">
       {/* Header : icône + catégorie + localisation */}
       <div className="mb-4 flex items-start justify-between gap-3">
@@ -67,14 +73,23 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </div>
 
         <div className="flex items-center gap-3 text-[10px] text-gray-500">
-          <span className="flex items-center gap-1">
-            <ThumbsUp className="h-3 w-3" />
-            {project.votes}
-          </span>
-          <span className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setVoted((v) => !v)}
+            aria-pressed={voted}
+            className={`flex items-center gap-1 ${voted ? "text-orange-500" : ""}`}
+          >
+            <ArrowUp className="h-3 w-3" />
+            {project.votes + (voted ? 1 : 0)}
+          </button>
+          <button
+            type="button"
+            onClick={() => setCommentsOpen(true)}
+            className="flex items-center gap-1 hover:text-orange-500"
+          >
             <MessageCircle className="h-3 w-3" />
             {project.comments}
-          </span>
+          </button>
           <Link
             href={`/projets/${project.slug}`}
             className="flex items-center gap-1 text-xs font-medium text-orange-500 hover:text-orange-600"
@@ -85,5 +100,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </div>
       </div>
     </article>
+    <ProjectCommentsModal
+      project={project}
+      isOpen={commentsOpen}
+      onClose={() => setCommentsOpen(false)}
+    />
+    </>
   );
 }

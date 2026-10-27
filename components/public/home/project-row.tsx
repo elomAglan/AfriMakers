@@ -3,7 +3,7 @@
 // components/public/home/project-row.tsx
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUp, MessageSquare } from "lucide-react";
+import { ArrowUp, ExternalLink, MessageSquare } from "lucide-react";
 import { flagOf, type Project } from "@/lib/data";
 import ProjectCommentsModal from "./project-comments-modal";
 
@@ -18,7 +18,7 @@ export default function ProjectRow({ project, voted, onVote }: Props) {
 
   return (
     <>
-      <article className="flex items-center gap-4 rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-sm transition hover:border-[#FF6154]/40 hover:shadow-md">
+      <article className="group flex items-center gap-4 rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-sm transition hover:border-[#FF6154]/40 hover:shadow-md">
         {/* Logo + drapeau */}
         <div className="relative shrink-0">
           <div
@@ -40,9 +40,13 @@ export default function ProjectRow({ project, voted, onVote }: Props) {
             <h3 className="text-base font-bold">
               <Link
                 href={`/projets/${project.slug}`}
-                className="hover:text-[#FF6154]"
+                className="inline-flex items-center gap-1 hover:text-[#FF6154]"
               >
                 {project.name}
+                <ExternalLink
+                  size={14}
+                  className="opacity-0 transition group-hover:opacity-100"
+                />
               </Link>
             </h3>
             {project.badge && (

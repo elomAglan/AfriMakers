@@ -16,7 +16,7 @@ async function getCreators(): Promise<Creator[]> {
       skills: ['Python', 'Django', 'USSD', 'FastAPI', 'PostgreSQL'],
       projectCount: 3,
       linkedProject: { name: 'WavePay Core', href: '/projets/wavepay-core' },
-      profileHref: '/createurs/aminata-diallo',
+      profileHref: '/createurs/demo',
     },
     {
       id: '2',
@@ -28,7 +28,7 @@ async function getCreators(): Promise<Creator[]> {
       skills: ['Flutter', 'TensorFlow Lite', 'Computer Vision', 'Edge AI'],
       projectCount: 2,
       linkedProject: { name: 'ShambaAI', href: '/projets/shambaai' },
-      profileHref: '/createurs/joseph-ochieng',
+      profileHref: '/createurs/demo',
     },
     // ... autres créateurs
   ];

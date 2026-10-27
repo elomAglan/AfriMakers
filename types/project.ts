@@ -5,13 +5,13 @@
 /* -------------------------------------------------------------------------- */
 
 export type ProjectCategory =
-  | 'Fintech'
-  | 'AgriTech'
-  | 'HealthTech'
-  | 'DevTools'
-  | 'EdTech'
-  | 'Énergie & Climat'
-  | 'Communauté';
+  | "Fintech"
+  | "AgriTech"
+  | "HealthTech"
+  | "DevTools"
+  | "EdTech"
+  | "Énergie & Climat"
+  | "Communauté";
 
 /* -------------------------------------------------------------------------- */
 /*  Projet (niveau liste / carte)                                             */
@@ -87,14 +87,27 @@ export interface ProjectDetailData {
 export type ProjectDetail = Project & ProjectDetailData;
 
 /* -------------------------------------------------------------------------- */
+/*  Projet côté propriétaire (dashboard "Mes projets")                        */
+/* -------------------------------------------------------------------------- */
+
+export type ProjectStatus = "published" | "draft" | "archived";
+
+export type MyProject = Project & {
+  status: ProjectStatus;
+  views: number;
+  createdAt: string; // ISO
+  updatedAt: string; // ISO
+};
+
+/* -------------------------------------------------------------------------- */
 /*  Filtres (page Explorer)                                                   */
 /* -------------------------------------------------------------------------- */
 
 export interface FilterState {
   search: string;
-  category: ProjectCategory | 'Toutes les catégories';
+  category: ProjectCategory | "Toutes les catégories";
   country: string;
   technology: string;
-  sortBy: 'recent' | 'popular' | 'az';
-  viewMode: 'grid' | 'list';
+  sortBy: "recent" | "popular" | "az";
+  viewMode: "grid" | "list";
 }
