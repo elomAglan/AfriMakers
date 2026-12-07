@@ -2,7 +2,7 @@
 
 > Plateforme web mettant en avant les projets numériques créés en Afrique.
 
-AfriMakers est une application **Next.js 16 (App Router)** en TypeScript, stylée avec **Tailwind CSS v4**, authentification **better-auth**, validation **Zod**.
+AfriMakers est une application **Next.js 16 (App Router)** en TypeScript, stylée avec **Tailwind CSS v4**, validation **Zod**. Les données et l'authentification viennent de l'API Go du projet (yeleen-hunt), à lancer à côté (port 8080).
 
 ## Prérequis
 
@@ -75,7 +75,13 @@ Le site est sur http://localhost:3000. Arrêt : `docker compose down`.
 
 Optimisé Vercel : `npm run build` puis déployer `main`.
 
+## Contribuer
+
+- Le travail se fait sur `develop` ; `main` ne reçoit que des pull requests approuvées par un responsable. Détails dans [CONTRIBUTING.md](CONTRIBUTING.md).
+- [Code de conduite](CODE_OF_CONDUCT.md)
+- [Politique de sécurité](SECURITY.md) : une faille se signale en privé, jamais dans une issue publique.
+
 ## Licence
 
-Projet privé — tous droits réservés.
+Code source visible publiquement, **tous droits réservés** (voir [LICENSE](LICENSE)). Aucune réutilisation, copie ou redistribution sans l'accord écrit de l'auteur.
 

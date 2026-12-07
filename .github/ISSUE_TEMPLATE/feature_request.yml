@@ -1,0 +1,25 @@
+name: Proposer une fonctionnalité
+description: Une idée pour améliorer AfriMakers.
+labels: ["amélioration"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Quel besoin ou quel problème ?
+      description: Qui est concerné et dans quelle situation.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solution proposée
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives envisagées
+  - type: textarea
+    id: extra
+    attributes:
+      label: Maquettes ou exemples
