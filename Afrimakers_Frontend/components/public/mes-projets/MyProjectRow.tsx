@@ -83,14 +83,17 @@ export function MyProjectRow({ project, onDelete }: Props) {
 
       {/* Actions */}
       <div className="flex items-center gap-1.5">
-        <Link
-          href={`/projets/${project.slug}`}
-          title="Voir le projet public"
-          aria-label="Voir le projet public"
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 hover:bg-gray-50"
-        >
-          <ExternalLink className="h-3.5 w-3.5" />
-        </Link>
+        {/* La fiche publique n'existe que pour un projet publié (l'API renvoie 404 sinon). */}
+        {published && (
+          <Link
+            href={`/projets/${project.slug}`}
+            title="Voir le projet public"
+            aria-label="Voir le projet public"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 hover:bg-gray-50"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
+        )}
         <Link
           href={`/publier?edit=${project.slug}`}
           title="Modifier"
