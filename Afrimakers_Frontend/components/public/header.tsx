@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Menu, X, LogOut } from "lucide-react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import AuthTrigger from "@/components/auth/auth-trigger";
 import PublishButton from "@/components/public/publish-button";
 import BrandLogo from "@/components/public/brand-logo";
-import { tokenStore } from "@/lib/api";
-import { authApi } from "@/lib/api";
+import { AUTH_CHANGED_EVENT, EDITOR_ROLES, authApi, endSession, tokenStore } from "@/lib/api";
 
 const navLinks = [
   { label: "Accueil", href: "/" },
@@ -23,30 +22,100 @@ function isLinkActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+type NavVariant = "desktop" | "mobile";
+
+function navLinkClass(variant: NavVariant, isActive: boolean) {
+  if (variant === "desktop") {
+    return `relative text-sm font-medium transition hover:text-primary ${
+      isActive
+        ? "font-semibold text-primary after:absolute after:-bottom-2 after:left-1/2 after:h-0.5 after:w-5 after:-translate-x-1/2 after:rounded-full after:bg-primary"
+        : "text-secondary"
+    }`;
+  }
+  return `rounded-lg px-3 py-3 text-sm font-medium hover:bg-surface-muted ${
+    isActive ? "bg-surface-muted font-semibold text-primary" : "text-foreground"
+  }`;
+}
+
+type NavLinkProps = {
+  href: string;
+  label: string;
+  variant: NavVariant;
+  onClick?: () => void;
+};
+
+function PlainNavLink({ href, label, variant, onClick, isActive = false }: NavLinkProps & { isActive?: boolean }) {
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      aria-current={isActive ? "page" : undefined}
+      className={navLinkClass(variant, isActive)}
+    >
+      {label}
+    </Link>
+  );
+}
+
+// Seul ce composant lit usePathname() : sous cacheComponents, la lecture doit
+// rester dans un <Suspense> pour ne pas bloquer le prérendu des routes
+// dynamiques (ex. /projets/[slug]). Le fallback affiche le lien sans état actif.
+function ActiveNavLink(props: NavLinkProps) {
+  const pathname = usePathname();
+  return <PlainNavLink {...props} isActive={isLinkActive(pathname, props.href)} />;
+}
+
+function NavLink(props: NavLinkProps) {
+  return (
+    <Suspense fallback={<PlainNavLink {...props} />}>
+      <ActiveNavLink {...props} />
+    </Suspense>
+  );
+}
+
+// Notifie le parent à chaque changement de route (même contrainte Suspense).
+function PathnameWatcher({ onChange }: { onChange: (pathname: string) => void }) {
+  const pathname = usePathname();
+  useEffect(() => {
+    onChange(pathname);
+  }, [pathname, onChange]);
+  return null;
+}
+
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isAuthed, setIsAuthed] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [isEditor, setIsEditor] = useState(false);
   const initial = tokenStore.getInitial()?.charAt(0)?.toUpperCase() ?? "U";
-  const pathname = usePathname();
 
-  useEffect(() => {
+  // Revérifie la session à chaque navigation.
+  const syncAuth = useCallback(() => {
     const t = tokenStore.get();
     setIsAuthed(!!t);
     if (t) {
-      authApi.me(t).then((r: any) => setAvatarUrl(r.avatar_url ?? null)).catch(() => {});
+      authApi
+        .me(t)
+        .then((r) => {
+          setAvatarUrl(r.avatar_url ?? null);
+          setIsEditor(EDITOR_ROLES.includes(r.role ?? ""));
+        })
+        .catch(() => {});
     } else {
       setAvatarUrl(null);
+      setIsEditor(false);
     }
-  }, [pathname]);
+  }, []);
 
-  const logout = () => {
-    tokenStore.clear();
-    tokenStore.setRefresh("");
-    tokenStore.clearInitial();
-    setIsAuthed(false);
-  };
+  // Révoque la session côté serveur puis met à jour le header (via l'événement).
+  const logout = () => endSession();
+
+  // Connexion / déconnexion sans changement de page (ex. depuis le modal).
+  useEffect(() => {
+    window.addEventListener(AUTH_CHANGED_EVENT, syncAuth);
+    return () => window.removeEventListener(AUTH_CHANGED_EVENT, syncAuth);
+  }, [syncAuth]);
 
   // Ferme le menu quand on passe en desktop
   useEffect(() => {
@@ -67,29 +136,18 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-white/95 backdrop-blur">
+      <Suspense fallback={null}>
+        <PathnameWatcher onChange={syncAuth} />
+      </Suspense>
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 lg:px-8">
         {/* Logo */}
         <BrandLogo iconSize={40} priority useWordmarkFont />
 
         {/* Nav desktop */}
         <nav className="hidden items-center gap-8 md:flex" aria-label="Navigation principale">
-          {navLinks.map((link) => {
-            const isActive = isLinkActive(pathname, link.href);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={isActive ? "page" : undefined}
-                className={`relative text-sm font-medium transition hover:text-primary ${
-                  isActive
-                    ? "font-semibold text-primary after:absolute after:-bottom-2 after:left-1/2 after:h-0.5 after:w-5 after:-translate-x-1/2 after:rounded-full after:bg-primary"
-                    : "text-secondary"
-                }`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
+          {navLinks.map((link) => (
+            <NavLink key={link.href} href={link.href} label={link.label} variant="desktop" />
+          ))}
         </nav>
 
         {/* Actions desktop */}
@@ -117,6 +175,36 @@ export default function Header() {
                   >
                     Profil
                   </Link>
+                  <Link
+                    href="/mes-projets"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="block px-4 py-2 text-sm hover:bg-surface-muted"
+                  >
+                    Mes projets
+                  </Link>
+                  <Link
+                    href="/mes-propositions"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="block px-4 py-2 text-sm hover:bg-surface-muted"
+                  >
+                    Mes propositions
+                  </Link>
+                  <Link
+                    href="/parametres/securite"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="block px-4 py-2 text-sm hover:bg-surface-muted"
+                  >
+                    Sécurité
+                  </Link>
+                  {isEditor && (
+                    <Link
+                      href="/admin/actualites"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="block px-4 py-2 text-sm hover:bg-surface-muted"
+                    >
+                      Rédaction
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={() => { logout(); setUserMenuOpen(false); }}
@@ -160,34 +248,74 @@ export default function Header() {
           aria-label="Navigation mobile"
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-1">
-            {navLinks.map((link) => {
-              const isActive = isLinkActive(pathname, link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMenuOpen(false)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`rounded-lg px-3 py-3 text-sm font-medium hover:bg-surface-muted ${
-                    isActive
-                      ? "bg-surface-muted font-semibold text-primary"
-                      : "text-foreground"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+            {navLinks.map((link) => (
+              <NavLink
+                key={link.href}
+                href={link.href}
+                label={link.label}
+                variant="mobile"
+                onClick={() => setMenuOpen(false)}
+              />
+            ))}
 
             <div className="my-2 h-px bg-border" />
 
-            <AuthTrigger
-              view="login"
-              onClick={() => setMenuOpen(false)}
-              className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-surface-muted"
-            >
-              Connexion
-            </AuthTrigger>
+            {isAuthed ? (
+              <>
+                <Link
+                  href="/mon-profil"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-surface-muted"
+                >
+                  Profil
+                </Link>
+                <Link
+                  href="/mes-projets"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-surface-muted"
+                >
+                  Mes projets
+                </Link>
+                <Link
+                  href="/mes-propositions"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-surface-muted"
+                >
+                  Mes propositions
+                </Link>
+                <Link
+                  href="/parametres/securite"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-surface-muted"
+                >
+                  Sécurité
+                </Link>
+                {isEditor && (
+                  <Link
+                    href="/admin/actualites"
+                    onClick={() => setMenuOpen(false)}
+                    className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-surface-muted"
+                  >
+                    Rédaction
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => { logout(); setMenuOpen(false); }}
+                  className="rounded-lg px-3 py-3 text-left text-sm font-medium text-foreground hover:bg-surface-muted"
+                >
+                  Déconnexion
+                </button>
+              </>
+            ) : (
+              <AuthTrigger
+                view="login"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-surface-muted"
+              >
+                Connexion
+              </AuthTrigger>
+            )}
 
             <PublishButton className="mt-2 w-full" />
           </div>

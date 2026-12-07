@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { X, Loader2, AlertCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { X, Loader2, AlertCircle, Mail, ArrowLeft } from "lucide-react";
 import { useAuth, type AuthProviderId, type AuthView } from "./auth-provider";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, type AuthResponse } from "@/lib/api";
+import EmailAuthForm from "./email-auth-form";
 import BrandLogo from "@/components/public/brand-logo";
 import {
   AppleIcon,
@@ -17,17 +19,19 @@ type Provider = {
   id: AuthProviderId;
   label: string;
   icon: (props: { className?: string }) => React.ReactElement;
+  /** false : pas encore branché côté serveur, bouton affiché mais désactivé. */
+  available: boolean;
 };
 
 const primaryProviders: Provider[] = [
-  { id: "google", label: "Google", icon: GoogleIcon },
-  { id: "github", label: "GitHub", icon: GithubIcon },
-  { id: "linkedin", label: "LinkedIn", icon: LinkedinIcon },
+  { id: "google", label: "Google", icon: GoogleIcon, available: true },
+  { id: "github", label: "GitHub", icon: GithubIcon, available: true },
+  { id: "linkedin", label: "LinkedIn", icon: LinkedinIcon, available: false },
 ];
 
 const secondaryProviders: Provider[] = [
-  { id: "facebook", label: "Facebook", icon: FacebookIcon },
-  { id: "apple", label: "Apple", icon: AppleIcon },
+  { id: "facebook", label: "Facebook", icon: FacebookIcon, available: false },
+  { id: "apple", label: "Apple", icon: AppleIcon, available: false },
 ];
 
 type Status = "idle" | "loading" | "error";
@@ -51,7 +55,11 @@ export default function AuthModal() {
   if (!isOpen) return null;
 
   return (
-    <AuthModalContent key={`${view}-${isOpen}`} view={view} onClose={closeAuth} />
+    <AuthModalContent
+      key={`${view}-${isOpen}`}
+      view={view}
+      onClose={closeAuth}
+    />
   );
 }
 
@@ -60,14 +68,22 @@ type AuthModalContentProps = {
   onClose: () => void;
 };
 
-function AuthModalContent({ view, onClose }: AuthModalContentProps) {
+function AuthModalContent({
+  view: initialView,
+  onClose,
+}: AuthModalContentProps) {
+  const router = useRouter();
+  // Vue locale : basculer connexion/inscription ne remonte pas le modal.
+  const [view, setView] = useState<AuthView>(initialView);
+  const [mode, setMode] = useState<"providers" | "email">("providers");
   const [status, setStatus] = useState<Status>("idle");
-  const [activeProvider, setActiveProvider] = useState<AuthProviderId | null>(null);
+  const [activeProvider, setActiveProvider] = useState<AuthProviderId | null>(
+    null,
+  );
   const [errorMessage, setErrorMessage] = useState("");
 
   const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const copy = COPY[view];
 
@@ -86,7 +102,7 @@ function AuthModalContent({ view, onClose }: AuthModalContentProps) {
       if (!panel) return;
 
       const focusables = panel.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
       );
       if (focusables.length === 0) return;
 
@@ -121,32 +137,23 @@ function AuthModalContent({ view, onClose }: AuthModalContentProps) {
     };
   }, []);
 
-  // Nettoyage du timer en cas de démontage.
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
-
   const startOAuth = useCallback((provider: Provider) => {
-    if (provider.id === "google" || provider.id === "github") {
-      window.location.href = `${API_BASE}/v1/auth/${provider.id}/start`;
-      return;
-    }
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    if (!provider.available) return;
     setActiveProvider(provider.id);
     setStatus("loading");
     setErrorMessage("");
-    timeoutRef.current = setTimeout(() => {
-      setStatus("error");
-      setErrorMessage(
-        `La connexion avec ${provider.label} n'est pas encore configurée sur AfriMakers.`,
-      );
-    }, 1400);
+    window.location.href = `${API_BASE}/v1/auth/${provider.id}/start`;
   }, []);
 
+  const handleEmailSuccess = useCallback(
+    (res: AuthResponse) => {
+      onClose();
+      if (res.needs_handle) router.push("/completer-profil");
+    },
+    [onClose, router],
+  );
+
   const cancelOAuth = useCallback(() => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
     setStatus("idle");
     setActiveProvider(null);
     setErrorMessage("");
@@ -203,7 +210,9 @@ function AuthModalContent({ view, onClose }: AuthModalContentProps) {
           <div className="mx-6 mb-5 flex gap-3 rounded-xl border border-[#FECDCA] bg-[#FEF3F2] p-4">
             <AlertCircle size={18} className="mt-0.5 shrink-0 text-[#D92D20]" />
             <div className="text-sm">
-              <p className="font-semibold text-[#B42318]">Connexion impossible</p>
+              <p className="font-semibold text-[#B42318]">
+                Connexion impossible
+              </p>
               <p className="mt-1 leading-5 text-[#B42318]/80">{errorMessage}</p>
               <button
                 type="button"
@@ -216,81 +225,128 @@ function AuthModalContent({ view, onClose }: AuthModalContentProps) {
           </div>
         )}
 
-        {/* Boutons OAuth principaux */}
-        <div className="space-y-3 px-6">
-          {primaryProviders.map((provider) => {
-            const Icon = provider.icon;
-            const isLoading =
-              status === "loading" && activeProvider === provider.id;
-
-            return (
+        {mode === "email" ? (
+          <div className="px-6">
+            <button
+              type="button"
+              onClick={() => setMode("providers")}
+              className="mb-4 flex items-center gap-1.5 text-sm font-medium text-secondary transition hover:text-foreground"
+            >
+              <ArrowLeft size={16} />
+              Autres options de connexion
+            </button>
+            <EmailAuthForm
+              view={view}
+              onSwitchView={setView}
+              onSuccess={handleEmailSuccess}
+              onNavigate={onClose}
+            />
+          </div>
+        ) : (
+          <>
+            {/* Boutons OAuth principaux */}
+            <div className="space-y-3 px-6">
               <button
-                key={provider.id}
                 type="button"
-                onClick={() => startOAuth(provider)}
+                onClick={() => setMode("email")}
                 disabled={status === "loading"}
-                aria-busy={isLoading}
                 className="flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-white px-5 py-3.5 text-[15px] font-semibold text-foreground transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isLoading ? (
-                  <Loader2 size={20} className="animate-spin text-primary" />
-                ) : (
-                  <Icon className="h-5 w-5" />
-                )}
-                {isLoading
-                  ? `Redirection vers ${provider.label}…`
-                  : `Continuer avec ${provider.label}`}
+                <Mail className="h-5 w-5 text-secondary" />
+                Continuer avec un email
               </button>
-            );
-          })}
-        </div>
+              {primaryProviders.map((provider) => {
+                const Icon = provider.icon;
+                const isLoading =
+                  status === "loading" && activeProvider === provider.id;
 
-        {/* Options secondaires */}
-        <div className="px-6 pt-3">
-          <div className="flex items-center gap-3">
-            <span className="h-px flex-1 bg-border" />
-            <span className="text-xs font-medium uppercase tracking-wide text-secondary">
-              ou
-            </span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
+                return (
+                  <button
+                    key={provider.id}
+                    type="button"
+                    onClick={() => startOAuth(provider)}
+                    disabled={status === "loading" || !provider.available}
+                    aria-busy={isLoading}
+                    title={provider.available ? undefined : "Bientôt disponible"}
+                    className="flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-white px-5 py-3.5 text-[15px] font-semibold text-foreground transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isLoading ? (
+                      <Loader2
+                        size={20}
+                        className="animate-spin text-primary"
+                      />
+                    ) : (
+                      <Icon className="h-5 w-5" />
+                    )}
+                    {isLoading
+                      ? `Redirection vers ${provider.label}…`
+                      : `Continuer avec ${provider.label}`}
+                    {!provider.available && <SoonBadge />}
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            {secondaryProviders.map((provider) => {
-              const Icon = provider.icon;
-              const isLoading =
-                status === "loading" && activeProvider === provider.id;
+            {/* Options secondaires */}
+            <div className="px-6 pt-3">
+              <div className="flex items-center gap-3">
+                <span className="h-px flex-1 bg-border" />
+                <span className="text-xs font-medium uppercase tracking-wide text-secondary">
+                  ou
+                </span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
 
-              return (
-                <button
-                  key={provider.id}
-                  type="button"
-                  onClick={() => startOAuth(provider)}
-                  disabled={status === "loading"}
-                  aria-busy={isLoading}
-                  className="flex items-center justify-center gap-2.5 rounded-xl border border-border bg-white px-4 py-3 text-sm font-semibold text-foreground transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isLoading ? (
-                    <Loader2 size={18} className="animate-spin text-primary" />
-                  ) : (
-                    <Icon className="h-[18px] w-[18px]" />
-                  )}
-                  {provider.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {secondaryProviders.map((provider) => {
+                  const Icon = provider.icon;
+                  const isLoading =
+                    status === "loading" && activeProvider === provider.id;
+
+                  return (
+                    <button
+                      key={provider.id}
+                      type="button"
+                      onClick={() => startOAuth(provider)}
+                      disabled={status === "loading" || !provider.available}
+                      aria-busy={isLoading}
+                      title={provider.available ? undefined : "Bientôt disponible"}
+                      className="flex items-center justify-center gap-2.5 rounded-xl border border-border bg-white px-4 py-3 text-sm font-semibold text-foreground transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isLoading ? (
+                        <Loader2
+                          size={18}
+                          className="animate-spin text-primary"
+                        />
+                      ) : (
+                        <Icon className="h-[18px] w-[18px]" />
+                      )}
+                      {provider.label}
+                      {!provider.available && <SoonBadge />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Conditions */}
         <div className="mt-7 border-t border-border px-6 py-6 text-center">
           <p className="mx-auto max-w-[400px] text-xs leading-5 text-secondary">
             En continuant, vous acceptez nos conditions d’utilisation et notre
-            politique de confidentialité. La création de compte et la connexion
-            sont gérées automatiquement.
+            politique de confidentialité.
           </p>
         </div>
       </div>
     </div>
+  );
+}
+
+function SoonBadge() {
+  return (
+    <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-secondary">
+      Bientôt
+    </span>
   );
 }

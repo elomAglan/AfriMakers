@@ -3,7 +3,11 @@
 // components/public/home/project-comments-modal.tsx
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Send, Loader2, MessageSquare } from "lucide-react";
-import { type Project } from "@/lib/data";
+import type { Project } from "@/types/project";
+import { commentsApi, tokenStore, type ApiComment, type ApiError } from "@/lib/api";
+import { colorFor, initialsOf } from "@/lib/projects";
+import { relativeTime } from "@/lib/news";
+import { useAuth } from "@/components/auth/auth-provider";
 
 type Comment = {
   id: string;
@@ -14,36 +18,17 @@ type Comment = {
   createdAt: string;
 };
 
-// ⚠️ Données mockées à remplacer par un fetch API
-const MOCK_COMMENTS: Comment[] = [
-  {
-    id: "1",
-    author: "Kofi Appiah",
-    initials: "KA",
-    color: "bg-yellow-100 text-yellow-700",
-    content:
-      "Super projet ! Vous gérez comment la latence USSD en zone rurale ?",
-    createdAt: "Il y a 2h",
-  },
-  {
-    id: "2",
-    author: "Madeleine Ndongo",
-    initials: "MN",
-    color: "bg-blue-100 text-blue-700",
-    content:
-      "Bravo pour l'initiative, c'est exactement ce dont la région a besoin. Vous êtes ouverts aux contributions open source ?",
-    createdAt: "Il y a 5h",
-  },
-  {
-    id: "3",
-    author: "Yannick Brou",
-    initials: "YB",
-    color: "bg-indigo-100 text-indigo-700",
-    content:
-      "Testé en sandbox, l'API est très propre. Hâte de voir la prochaine release !",
-    createdAt: "Hier",
-  },
-];
+function toComment(c: ApiComment): Comment {
+  const author = c.UserDisplayName || c.UserHandle || "Membre";
+  return {
+    id: String(c.ID),
+    author,
+    initials: initialsOf(author),
+    color: colorFor(c.UserHandle || author),
+    content: c.BodyMD,
+    createdAt: relativeTime(c.CreatedAt),
+  };
+}
 
 type Props = {
   project: Project;
@@ -64,10 +49,34 @@ export default function ProjectCommentsModal({ project, isOpen, onClose }: Props
 }
 
 function ProjectCommentsModalContent({ project, onClose }: Omit<Props, "isOpen">) {
-  const [comments, setComments] = useState<Comment[]>(MOCK_COMMENTS);
+  const [comments, setComments] = useState<Comment[] | null>(project.launchId ? null : []);
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const { openAuth } = useAuth();
+  const launchId = project.launchId;
+
+  const load = useCallback(async () => {
+    if (!launchId) return;
+    try {
+      const list = await commentsApi.list(launchId);
+      setComments(list.map(toComment));
+    } catch {
+      setComments([]);
+      setError("Impossible de charger les commentaires.");
+    }
+  }, [launchId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function run() {
+      if (!cancelled) await load();
+    }
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [load]);
 
   const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -126,33 +135,33 @@ function ProjectCommentsModalContent({ project, onClose }: Omit<Props, "isOpen">
     async (e: React.FormEvent) => {
       e.preventDefault();
       const trimmed = draft.trim();
-      if (!trimmed || submitting) return;
+      if (!trimmed || submitting || !launchId) return;
+      const token = tokenStore.get();
+      if (!token) {
+        onClose();
+        openAuth("login");
+        return;
+      }
 
       setSubmitting(true);
       setError("");
 
       try {
-        // ⚠️ Remplacer par appel API réel
-        await new Promise((r) => setTimeout(r, 700));
-
-        const newComment: Comment = {
-          id: crypto.randomUUID(),
-          author: "Vous",
-          initials: "VS",
-          color: "bg-orange-100 text-orange-700",
-          content: trimmed,
-          createdAt: "À l'instant",
-        };
-
-        setComments((prev) => [newComment, ...prev]);
+        await commentsApi.create(token, launchId, trimmed);
         setDraft("");
-      } catch {
-        setError("Impossible d'envoyer le commentaire. Réessayez.");
+        await load();
+      } catch (err) {
+        if ((err as ApiError).status === 401) {
+          onClose();
+          openAuth("login");
+        } else {
+          setError("Impossible d'envoyer le commentaire. Réessayez.");
+        }
       } finally {
         setSubmitting(false);
       }
     },
-    [draft, submitting]
+    [draft, submitting, launchId, load, onClose, openAuth]
   );
 
   return (
@@ -197,7 +206,11 @@ function ProjectCommentsModalContent({ project, onClose }: Omit<Props, "isOpen">
 
         {/* Liste des commentaires */}
         <div className="flex-1 overflow-y-auto px-6 py-4">
-          {comments.length === 0 ? (
+          {comments === null ? (
+            <div className="flex justify-center py-12 text-[#98A2B3]">
+              <Loader2 className="animate-spin" size={22} aria-label="Chargement" />
+            </div>
+          ) : comments.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <MessageSquare size={32} className="text-[#D0D5DD]" />
               <p className="mt-3 text-sm text-[#475467]">

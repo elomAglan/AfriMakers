@@ -1,6 +1,5 @@
 // app/(auth)/mes-projets/page.tsx
-import { MyProjectsDashboard } from "@/components/public/mes-projets/MyProjectsDashboard";
-import { mockMyProjects } from "@/lib/my-projects";
+import { MyProjectsLoader } from "@/components/public/mes-projets/MyProjectsLoader";
 
 export const metadata = {
   title: "Mes projets | AfriMakers",
@@ -10,7 +9,7 @@ export const metadata = {
 export default function MesProjetsPage() {
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-      <MyProjectsDashboard projects={mockMyProjects} />
+      <MyProjectsLoader />
     </main>
   );
 }

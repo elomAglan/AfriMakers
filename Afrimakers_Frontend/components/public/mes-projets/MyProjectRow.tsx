@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  Eye,
   Pencil,
   Trash2,
   ExternalLink,
@@ -10,10 +9,11 @@ import {
 } from "lucide-react";
 import { flagOf } from "@/lib/data";
 import type { MyProject } from "@/types/project";
+import { relativeTime } from "@/lib/news";
 
 type Props = {
   project: MyProject;
-  onDelete: (slug: string) => void;
+  onDelete: (project: MyProject) => void;
 };
 
 function formatDate(iso: string) {
@@ -64,13 +64,13 @@ export function MyProjectRow({ project, onDelete }: Props) {
       {/* Date + statut */}
       <div className="flex flex-col gap-0.5 md:w-40">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-          Date de publication
+          {project.launchDate ? "Date de lancement" : "Créé le"}
         </p>
         <p className="text-xs font-medium text-gray-700">
-          {formatDate(project.createdAt)}
+          {formatDate(project.launchDate ?? project.createdAt)}
         </p>
         <p className="text-[11px] text-gray-400">
-          Lancé il y a {Math.floor((Date.now() - new Date(project.createdAt).getTime()) / (1000 * 60 * 60 * 24 * 30))} mois
+          Modifié {relativeTime(project.updatedAt)}
         </p>
         <p
           className={`mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold ${
@@ -79,12 +79,6 @@ export function MyProjectRow({ project, onDelete }: Props) {
         >
           {published ? "● Publié" : "● Non visible du public"}
         </p>
-      </div>
-
-      {/* Vues */}
-      <div className="flex items-center gap-1 text-xs text-gray-500 md:w-20">
-        <Eye className="h-3.5 w-3.5" />
-        {project.views}
       </div>
 
       {/* Actions */}
@@ -105,15 +99,18 @@ export function MyProjectRow({ project, onDelete }: Props) {
         >
           <Pencil className="h-3.5 w-3.5" />
         </Link>
-        <button
-          type="button"
-          onClick={() => onDelete(project.slug)}
-          title="Supprimer"
-          aria-label="Supprimer"
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-white text-red-500 hover:bg-red-50"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
+        {/* Seuls les brouillons peuvent être supprimés (règle de l'API). */}
+        {!published && (
+          <button
+            type="button"
+            onClick={() => onDelete(project)}
+            title="Supprimer le brouillon"
+            aria-label="Supprimer le brouillon"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-white text-red-500 hover:bg-red-50"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
     </article>
   );

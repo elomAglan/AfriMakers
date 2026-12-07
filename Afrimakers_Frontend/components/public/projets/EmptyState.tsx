@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Lightbulb } from 'lucide-react';
 
 interface EmptyStateProps {
@@ -22,14 +23,15 @@ export function EmptyState({ onReset }: EmptyStateProps) {
       </div>
       <div className="flex items-center gap-2 flex-shrink-0">
         <button
+          type="button"
           onClick={onReset}
           className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50"
         >
           Réinitialiser tous les filtres
         </button>
-        <button className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover">
+        <Link href="/publier" className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover">
           Publier mon projet
-        </button>
+        </Link>
       </div>
     </div>
   );

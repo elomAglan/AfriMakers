@@ -9,14 +9,53 @@ import {
   TOTAL_STEPS,
   type PublishFormData,
 } from "@/types/publish";
+import { projectsApi, tokenStore, type ApiError, type CreateProjectBody } from "@/lib/api";
+import { useAuth } from "@/components/auth/auth-provider";
 import { WizardProgress } from "./WizardProgress";
 import { Step1Basics } from "./steps/Step1Basics";
 import { Step2Features } from "./steps/Step2Features";
 import { Step3Team } from "./steps/Step3Team";
 import { Step4Review } from "./steps/Step4Review";
 
+/** « Écosystème Numérique » -> « ecosysteme-numerique » */
+function slugify(text: string) {
+  return (
+    text
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "projet"
+  );
+}
+
+function toCreateBody(data: PublishFormData, slug: string): CreateProjectBody {
+  const description = data.description.trim();
+  return {
+    slug,
+    name: data.name.trim(),
+    // Phrase courte pour les cartes et l'en-tête ; le texte complet va dans description_md.
+    tagline: description.length > 140 ? `${description.slice(0, 137).trimEnd()}…` : description,
+    description_md: description,
+    website_url: data.website.trim() || undefined,
+    docs_url: data.docsUrl.trim() || undefined,
+    github_url: data.github.trim() || undefined,
+    is_open_source: data.license === "Open Source",
+    category: data.category === "Autre" ? data.categoryOther.trim() || "Autre" : data.category,
+    country_code: data.countryCode,
+    license: data.license,
+    // Publication libre et immédiate (charte AfriMakers) : en ligne tout de suite.
+    publish_now: true,
+    features: data.features,
+    tech_stack: data.techStack,
+    team_members: data.team,
+  };
+}
+
 export function PublishWizard() {
   const router = useRouter();
+  const { openAuth } = useAuth();
   const [step, setStep] = useState(0);
   const [data, setData] = useState<PublishFormData>(emptyPublishForm);
   const [submitting, setSubmitting] = useState(false);
@@ -36,6 +75,10 @@ export function PublishWizard() {
         return { field: "name", message: "Le nom du projet est obligatoire." };
       if (!data.category)
         return { field: "category", message: "Choisissez une catégorie." };
+      if (data.category === "Autre" && !data.categoryOther?.trim())
+        return { field: "categoryOther", message: "Précisez la catégorie de votre projet." };
+      if (!data.countryCode)
+        return { field: "countryCode", message: "Choisissez le pays du projet." };
       if (!data.description.trim())
         return { field: "description", message: "La description est obligatoire." };
       if (data.description.trim().length < 30)
@@ -47,6 +90,11 @@ export function PublishWizard() {
         return {
           field: "website",
           message: "Le lien du site doit commencer par http:// ou https:// et être valide.",
+        };
+      if (data.docsUrl.trim() && !/^https?:\/\/.+\..+/.test(data.docsUrl.trim()))
+        return {
+          field: "docsUrl",
+          message: "Le lien de la documentation doit commencer par http:// ou https:// et être valide.",
         };
     }
     if (step === 1) {
@@ -61,16 +109,16 @@ export function PublishWizard() {
       if (data.team.length === 0)
         return { field: "team", message: "Ajoutez au moins un membre d'équipe." };
 
-      // ✅ Utilise license === "Open Source" au lieu de isOpenSource
       if (data.license === "Open Source" && !data.github.trim())
         return {
           field: "github",
-          message: "Le lien GitHub est obligatoire pour un projet Open Source.",
+          message: "Le lien du dépôt est obligatoire pour un projet Open Source.",
         };
-      if (data.license === "Open Source" && !/^https?:\/\/.+\..+/.test(data.github))
+      // Facultatif pour les autres modèles, mais vérifié dès qu'il est rempli.
+      if (data.github.trim() && !/^https?:\/\/.+\..+/.test(data.github.trim()))
         return {
           field: "github",
-          message: "Le lien GitHub doit commencer par http:// ou https:// et être valide.",
+          message: "Le lien du dépôt doit commencer par http:// ou https:// et être valide.",
         };
     }
     return null;
@@ -106,14 +154,41 @@ export function PublishWizard() {
       return;
     }
 
+    const token = tokenStore.get();
+    if (!token) {
+      setStepError("Connectez-vous pour publier votre projet. Vos informations sont conservées.");
+      openAuth("login");
+      return;
+    }
+
     setSubmitting(true);
+    setStepError("");
+    const base = slugify(data.name);
     try {
-      await new Promise((r) => setTimeout(r, 1200));
-      const slug = data.name.toLowerCase().replace(/\s+/g, "-");
+      // Si l'adresse est déjà prise, on ajoute un suffixe court.
+      let created: { Slug: string } | null = null;
+      for (let attempt = 0; attempt < 3 && !created; attempt++) {
+        const slug = attempt === 0 ? base : `${base}-${Math.random().toString(36).slice(2, 6)}`;
+        try {
+          created = await projectsApi.create(token, toCreateBody(data, slug));
+        } catch (err) {
+          if ((err as ApiError).code !== "slug_taken") throw err;
+        }
+      }
+      if (!created) throw new Error("slug_taken");
+
       setSuccess(true);
-      setTimeout(() => router.push(`/projets/${slug}`), 1500);
-    } catch {
-      setStepError("Impossible de publier le projet. Réessayez.");
+      setTimeout(() => router.push(`/projets/${created.Slug}`), 1200);
+    } catch (err) {
+      const e = err as ApiError;
+      if (e.status === 401) {
+        setStepError("Votre session a expiré. Reconnectez-vous puis publiez à nouveau.");
+        openAuth("login");
+      } else if (e.code === "invalid_url") {
+        setStepError("Un des liens du projet n'est pas valide : utilisez des adresses web complètes (https://…).");
+      } else {
+        setStepError("Impossible de publier le projet. Réessayez dans un instant.");
+      }
       setSubmitting(false);
     }
   }
@@ -142,7 +217,9 @@ export function PublishWizard() {
         </div>
       )}
 
-      {stepError && (
+      {/* Les erreurs de champ s'affichent sous le champ concerné ; le bandeau
+          ne sert qu'aux erreurs générales (session, publication). */}
+      {stepError && !errorField && (
         <div
           role="alert"
           className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"

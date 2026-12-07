@@ -1,15 +1,15 @@
 // components/public/home/top-products.tsx
 import { Flame } from "lucide-react";
 import ProjectRow from "./project-row";
-import type { Project } from "@/lib/data";
+import type { Project } from "@/types/project";
+import type { LaunchVotes } from "@/lib/use-launch-votes";
 
 type Props = {
   projects: Project[];
-  voted: string[];
-  onVote: (slug: string) => void;
+  votes: LaunchVotes;
 };
 
-export default function TopProducts({ projects, voted, onVote }: Props) {
+export default function TopProducts({ projects, votes }: Props) {
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -30,8 +30,9 @@ export default function TopProducts({ projects, voted, onVote }: Props) {
           <ProjectRow
             key={project.slug}
             project={project}
-            voted={voted.includes(project.slug)}
-            onVote={onVote}
+            voted={votes.isVoted(project)}
+            votes={votes.votesOf(project)}
+            onVote={() => votes.toggle(project)}
           />
         ))}
       </div>

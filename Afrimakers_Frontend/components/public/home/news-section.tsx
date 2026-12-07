@@ -1,75 +1,48 @@
+"use client";
+
 // components/public/home/news-section.tsx
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { newsApi } from "@/lib/api";
+import { categoryLabel } from "@/lib/news";
+import type { NewsArticle } from "@/types/news";
 import { ArrowRight, ArrowUpRight, Calendar, Clock, Newspaper } from "lucide-react";
 
-/* -------------------------------------------------------------------------- */
-/*  Données de démonstration                                                   */
-/* -------------------------------------------------------------------------- */
-
-type NewsItem = {
-  slug: string;
-  category: string;
-  title: string;
-  excerpt: string;
-  date: string;
-  readTime: string;
-  author: string;
-  accent: string;
+const ACCENTS: Record<string, string> = {
+  Startups: "bg-orange-50 text-[#FF6154]",
+  Financement: "bg-emerald-50 text-emerald-700",
+  "Intelligence artificielle": "bg-violet-50 text-violet-700",
+  Fintech: "bg-sky-50 text-sky-700",
+  Technologie: "bg-indigo-50 text-indigo-700",
+  Innovation: "bg-amber-50 text-amber-700",
+  Evenements: "bg-rose-50 text-rose-700",
 };
-
-const news: NewsItem[] = [
-  {
-    slug: "talents-africains-innovation-numerique",
-    category: "Écosystème",
-    title: "Les talents africains au cœur de l'innovation numérique",
-    excerpt:
-      "Panorama des créateurs qui transforment les usages tech sur le continent, des fintechs aux outils open-source.",
-    date: "21 octobre 2026",
-    readTime: "6 min",
-    author: "Rédaction AfriMakers",
-    accent: "bg-orange-50 text-[#FF6154]",
-  },
-  {
-    slug: "visibilite-projet-numerique",
-    category: "Entrepreneuriat",
-    title: "Comment donner plus de visibilité à son projet numérique",
-    excerpt:
-      "Stratégies concrètes pour se faire remarquer : storytelling, communauté et premiers utilisateurs.",
-    date: "18 octobre 2026",
-    readTime: "5 min",
-    author: "Awa Ndiaye",
-    accent: "bg-emerald-50 text-emerald-700",
-  },
-  {
-    slug: "outils-lancement-produit",
-    category: "Développement",
-    title: "Les outils qui facilitent le lancement d'un produit numérique",
-    excerpt:
-      "Sélection d'outils et de pratiques pour passer de l'idée au produit en un temps record.",
-    date: "15 octobre 2026",
-    readTime: "4 min",
-    author: "Yannick Brou",
-    accent: "bg-indigo-50 text-indigo-700",
-  },
-];
 
 /* -------------------------------------------------------------------------- */
 /*  Carte article                                                              */
 /* -------------------------------------------------------------------------- */
 
-function NewsCard({ item }: { item: NewsItem }) {
+function NewsCard({ item }: { item: NewsArticle }) {
+  const date = new Date(item.publishedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-[#EAECF0] bg-white transition hover:-translate-y-1 hover:border-[#FF6154]/40 hover:shadow-lg">
+    <article className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#EAECF0] bg-white transition hover:-translate-y-1 hover:border-[#FF6154]/40 hover:shadow-lg">
       {/* Visuel */}
       <div
-        className={`relative flex h-36 items-center justify-center overflow-hidden ${item.accent}`}
+        className={`relative flex h-36 items-center justify-center overflow-hidden ${ACCENTS[item.category] ?? "bg-orange-50 text-[#FF6154]"}`}
       >
-        <span className="absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_20%_20%,white_0,transparent_45%),radial-gradient(circle_at_80%_0,white_0,transparent_40%)]" />
-        <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm">
-          <Newspaper size={26} />
-        </span>
-        <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wide">
-          {item.category}
+        {item.coverImageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={item.coverImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <>
+            <span className="absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_20%_20%,white_0,transparent_45%),radial-gradient(circle_at_80%_0,white_0,transparent_40%)]" />
+            <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm">
+              <Newspaper size={26} />
+            </span>
+          </>
+        )}
+        <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#0C111D]">
+          {categoryLabel(item.category)}
         </span>
       </div>
 
@@ -77,15 +50,19 @@ function NewsCard({ item }: { item: NewsItem }) {
       <div className="flex flex-1 flex-col p-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#475467]">
           <span className="inline-flex items-center gap-1">
-            <Calendar size={13} /> {item.date}
+            <Calendar size={13} /> {date}
           </span>
           <span className="inline-flex items-center gap-1">
-            <Clock size={13} /> {item.readTime}
+            <Clock size={13} /> {item.readingTimeMinutes} min
           </span>
         </div>
 
         <h3 className="mt-3 text-base font-bold leading-snug">
-          <Link href={`/actualites/${item.slug}`} className="hover:text-[#FF6154]">
+          {/* Le lien couvre toute la carte (pseudo-élément). */}
+          <Link
+            href={`/actualites/${item.slug}`}
+            className="outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:text-[#FF6154] focus-visible:after:ring-2 focus-visible:after:ring-[#FF6154]/50"
+          >
             {item.title}
           </Link>
         </h3>
@@ -96,15 +73,15 @@ function NewsCard({ item }: { item: NewsItem }) {
 
         <div className="mt-auto flex items-center justify-between border-t border-[#EAECF0] pt-4">
           <span className="text-xs text-[#475467]">
-            Par <span className="font-medium text-[#0C111D]">{item.author}</span>
+            Source : <span className="font-medium text-[#0C111D]">{item.source.name}</span>
           </span>
-          <Link
-            href={`/actualites/${item.slug}`}
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#FF6154] hover:opacity-80"
+          <span
+            aria-hidden="true"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#FF6154] group-hover:opacity-80"
           >
             Lire
             <ArrowUpRight size={14} />
-          </Link>
+          </span>
         </div>
       </div>
     </article>
@@ -116,6 +93,27 @@ function NewsCard({ item }: { item: NewsItem }) {
 /* -------------------------------------------------------------------------- */
 
 export default function NewsSection() {
+  const [news, setNews] = useState<NewsArticle[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const res = await newsApi.list({ limit: 3 });
+        if (!cancelled) setNews(res.items);
+      } catch {
+        // Section masquée si l'API ne répond pas.
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Pas d'actualité publiée : la section n'apparaît pas.
+  if (news.length === 0) return null;
+
   return (
     <section className="border-t border-[#D0D5DD] bg-white">
       <div className="mx-auto max-w-310 px-5 py-16 lg:px-8">

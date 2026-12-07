@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUp, MessageCircle } from "lucide-react";
 import { Project, flagOf } from "@/lib/data";
 import ProjectCommentsModal from "@/components/public/home/project-comments-modal";
+import { VoteBurst, useVoteBurst } from "@/components/public/vote-burst";
 
 interface ProjectCardProps {
   project: Project;
@@ -13,6 +14,7 @@ interface ProjectCardProps {
 export function ProjectCard({ project }: ProjectCardProps) {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [voted, setVoted] = useState(false);
+  const { burst, fire } = useVoteBurst();
   return (
     <>
     <article className="group flex flex-col rounded-2xl border border-gray-100 bg-white p-5 transition-shadow hover:shadow-md">
@@ -27,10 +29,12 @@ export function ProjectCard({ project }: ProjectCardProps) {
           <span className="rounded-full bg-orange-50 px-2 py-1 font-medium text-orange-600">
             {project.category}
           </span>
-          <span className="flex items-center gap-1 text-gray-500">
-            <span>{flagOf(project.country)}</span>
-            {project.city}, {project.country}
-          </span>
+          {project.country && (
+            <span className="flex items-center gap-1 text-gray-500">
+              <span>{flagOf(project.country)}</span>
+              {[project.city, project.country].filter(Boolean).join(', ')}
+            </span>
+          )}
         </div>
       </div>
 
@@ -75,12 +79,16 @@ export function ProjectCard({ project }: ProjectCardProps) {
         <div className="flex items-center gap-3 text-[10px] text-gray-500">
           <button
             type="button"
-            onClick={() => setVoted((v) => !v)}
+            onClick={() => {
+              if (!voted) fire();
+              setVoted(!voted);
+            }}
             aria-pressed={voted}
-            className={`flex items-center gap-1 ${voted ? "text-orange-500" : ""}`}
+            className={`relative flex items-center gap-1 ${voted ? "text-orange-500" : ""}`}
           >
             <ArrowUp className="h-3 w-3" />
             {project.votes + (voted ? 1 : 0)}
+            <VoteBurst burst={burst} color="#f97316" />
           </button>
           <button
             type="button"

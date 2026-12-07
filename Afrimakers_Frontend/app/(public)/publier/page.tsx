@@ -14,7 +14,7 @@ export default function PublierPage() {
           <span>●</span> Publier un projet
         </p>
         <h1 className="text-3xl font-extrabold tracking-tight text-gray-900">
-          Partagez votre projet avec l'Afrique
+          Partagez votre projet avec l&apos;Afrique
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-gray-500">
           En 3 étapes rapides, donnez de la visibilité à votre solution numérique.

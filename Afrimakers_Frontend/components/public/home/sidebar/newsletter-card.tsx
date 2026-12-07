@@ -1,17 +1,36 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Mail } from "lucide-react";
+import { Check, Loader2, Mail } from "lucide-react";
+import { newsletterApi, type ApiError } from "@/lib/api";
 
 export default function NewsletterCard() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  function subscribe(event: React.FormEvent) {
+  async function subscribe(event: React.FormEvent) {
     event.preventDefault();
-    // TODO : envoyer l'email à l'API (newsletter)
-    setSubscribed(true);
-    setEmail("");
+    if (sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await newsletterApi.subscribe(email.trim());
+      setSubscribed(true);
+      setEmail("");
+    } catch (err) {
+      const e = err as ApiError;
+      setError(
+        e.code === "invalid_email"
+          ? "Cette adresse e-mail n'est pas valide."
+          : e.code === "rate_limited"
+            ? "Trop de tentatives. Réessayez plus tard."
+            : "Inscription impossible pour le moment. Réessayez.",
+      );
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -36,14 +55,21 @@ export default function NewsletterCard() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={!!error}
             placeholder="Votre adresse e-mail"
             className="h-11 w-full rounded-xl border border-[#EAECF0] bg-white px-3.5 text-sm outline-none focus:border-[#FF6154] focus:ring-2 focus:ring-orange-100"
           />
+          {error && (
+            <p role="alert" className="text-xs font-medium text-red-600">
+              {error}
+            </p>
+          )}
           <button
             type="submit"
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0C111D] text-sm font-bold text-white hover:opacity-90"
+            disabled={sending}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0C111D] text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
           >
-            S&apos;abonner <Mail size={15} />
+            {sending ? <Loader2 size={15} className="animate-spin" /> : <>S&apos;abonner <Mail size={15} /></>}
           </button>
         </form>
       )}

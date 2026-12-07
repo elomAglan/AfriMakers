@@ -67,6 +67,10 @@ export type PublishFormData = {
   // Étape 1
   name: string;
   category: ProjectCategory | "";
+  /** Catégorie saisie librement quand `category` vaut "Autre". */
+  categoryOther: string;
+  /** Code ISO à 2 lettres (ex. « SN »). */
+  countryCode: string;
   website: string;
   docsUrl: string;
   description: string;
@@ -89,6 +93,8 @@ export type PublishFormData = {
 export const emptyPublishForm: PublishFormData = {
   name: "",
   category: "",
+  categoryOther: "",
+  countryCode: "",
   website: "",
   docsUrl: "",
   description: "",

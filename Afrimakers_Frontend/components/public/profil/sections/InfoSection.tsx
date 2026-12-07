@@ -1,7 +1,8 @@
 "use client";
 
 import { Info, MapPin } from "lucide-react";
-import { COUNTRIES } from "@/lib/data";
+import { CountrySelect } from "@/components/ui/country-select";
+import { AFRICAN_COUNTRIES, countryByCode } from "@/lib/african-countries";
 import type { ProfileFormData } from "@/types/profile";
 import { TagInput } from "@/components/ui/tag-input";
 
@@ -78,19 +79,13 @@ export function InfoSection({ data, update }: Props) {
             <label htmlFor="country" className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-gray-700">
               <MapPin className="h-3 w-3" /> Pays
             </label>
-            <select
+            <CountrySelect
               id="country"
-              value={data.country}
-              onChange={(e) => update("country", e.target.value)}
-              className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-            >
-              <option value="">Sélectionnez</option>
-              {COUNTRIES.map((c) => (
-                <option key={c.name} value={c.name}>
-                  {c.flag} {c.name}
-                </option>
-              ))}
-            </select>
+              size="sm"
+              placeholder="Sélectionnez"
+              value={AFRICAN_COUNTRIES.find((c) => c.name === data.country)?.code ?? ""}
+              onChange={(code) => update("country", countryByCode(code)?.name ?? "")}
+            />
           </div>
           <div>
             <label htmlFor="city" className="mb-1.5 block text-xs font-semibold text-gray-700">

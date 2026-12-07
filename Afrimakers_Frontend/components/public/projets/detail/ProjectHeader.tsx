@@ -3,6 +3,7 @@ import { ExternalLink, BookOpen, ArrowUpRight } from "lucide-react";
 import { flagOf } from "@/lib/data";
 import type { Project, ProjectDetailData } from "@/types/project";
 import ProjectVoteButton from "./ProjectVoteButton";
+import { ShareButton } from "./ShareButton";
 
 /* -------------------------------------------------------------------------- */
 /*  Icône GitHub locale                                                       */
@@ -31,7 +32,7 @@ export function ProjectHeader({ project, detail }: Props) {
     <header className="flex flex-col gap-6 border-b border-gray-100 pb-8">
       {/* Ligne 1 : identité + vote */}
       <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-        <div className="flex items-start gap-4">
+        <div className="flex min-w-0 items-start gap-4">
           <div
             className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold ${project.color}`}
           >
@@ -40,7 +41,7 @@ export function ProjectHeader({ project, detail }: Props) {
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 lg:text-3xl">
+              <h1 className="break-words text-2xl font-extrabold tracking-tight text-gray-900 lg:text-3xl">
                 {project.name}
               </h1>
               {project.badge && (
@@ -50,11 +51,19 @@ export function ProjectHeader({ project, detail }: Props) {
               )}
             </div>
 
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
-              <span className="flex items-center gap-1">
-                {flagOf(project.country)} {project.city}, {project.country}
-              </span>
-              <span>•</span>
+            {project.description && (
+              <p className="mt-1 text-base text-gray-600">{project.description}</p>
+            )}
+
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-500">
+              {project.country && (
+                <>
+                  <span className="flex items-center gap-1">
+                    {flagOf(project.country)} {[project.city, project.country].filter(Boolean).join(", ")}
+                  </span>
+                  <span>•</span>
+                </>
+              )}
               <span>
                 par{" "}
                 <span className="font-medium text-gray-700">{project.creator}</span>
@@ -65,18 +74,24 @@ export function ProjectHeader({ project, detail }: Props) {
           </div>
         </div>
 
-        <ProjectVoteButton project={project} />
+        <div className="hidden md:block">
+          <ProjectVoteButton project={project} launchId={detail.launchId} />
+        </div>
       </div>
 
-      {/* Ligne 2 : Actions principales (CTA + liens secondaires) */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Ligne 2 : actions regroupées (CTA, liens, partage). Sur mobile, le vote
+          rejoint cette ligne pour rester à portée de pouce. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="md:hidden">
+          <ProjectVoteButton project={project} launchId={detail.launchId} />
+        </div>
         {/* CTA principal — Visiter le site (mis en avant) */}
         {detail.links.website ? (
           <a
             href={detail.links.website}
             target="_blank"
             rel="noopener noreferrer"
-            className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-primary px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-primary/30 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto"
+            className="group relative inline-flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-xl bg-primary px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-primary/30 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-none"
           >
             {/* Effet de brillance au survol */}
             <span
@@ -89,22 +104,22 @@ export function ProjectHeader({ project, detail }: Props) {
             </span>
           </a>
         ) : (
-          <span className="inline-flex items-center gap-2 rounded-xl bg-gray-100 px-6 py-3.5 text-sm font-semibold text-gray-400">
+          <span className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gray-100 px-6 py-3.5 text-sm font-semibold text-gray-400 sm:flex-none">
             <ExternalLink className="h-4 w-4" />
             Pas de site disponible
           </span>
         )}
 
-        {/* Liens secondaires (GitHub / Docs) */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Liens secondaires (GitHub / Docs) + partage */}
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {detail.links.github && (
             <a
               href={detail.links.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:border-gray-300 hover:bg-gray-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-700 transition hover:border-gray-300 hover:bg-gray-50"
             >
-              <GithubIcon className="h-3.5 w-3.5" /> GitHub
+              <GithubIcon className="h-4 w-4" /> GitHub
             </a>
           )}
           {detail.links.docs && (
@@ -112,11 +127,12 @@ export function ProjectHeader({ project, detail }: Props) {
               href={detail.links.docs}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:border-gray-300 hover:bg-gray-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-700 transition hover:border-gray-300 hover:bg-gray-50"
             >
-              <BookOpen className="h-3.5 w-3.5" /> Documentation
+              <BookOpen className="h-4 w-4" /> Documentation
             </a>
           )}
+          <ShareButton title={project.name} text={project.description} />
         </div>
       </div>
     </header>

@@ -22,6 +22,7 @@ export interface Creator {
     href: string;
   };
   profileHref: string;          // Ex: "/createurs/aminata-diallo"
+  handle?: string;              // Ex: "aminata" (affiché en @aminata)
 }
 
 export interface CreatorFilterState {

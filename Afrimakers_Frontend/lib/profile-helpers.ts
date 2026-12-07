@@ -17,7 +17,18 @@ export async function countryNameToCode(name: string): Promise<string | null> {
   }
 }
 
+const LINK_LABELS: Record<string, string> = {
+  website: "du site web",
+  github: "GitHub",
+  linkedin: "LinkedIn",
+  twitter: "X (Twitter)",
+  avatar_url: "de la photo",
+};
+
 export function getSaveErrorMessage(err: unknown): string {
+  const e = err as { code?: string; field?: string };
+  if (e?.code === "invalid_url")
+    return `Le lien ${LINK_LABELS[e.field ?? ""] ?? ""} n'est pas valide : utilisez une adresse web (https://…).`.replace("  ", " ");
   if (err instanceof Error) return err.message;
   return "Erreur inconnue";
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { NewsArticle } from '@/types/news';
+import { categoryLabel } from '@/lib/news';
 
 interface NewsCardProps {
   article: NewsArticle;
@@ -47,7 +48,7 @@ export function NewsCard({ article }: NewsCardProps) {
       <div className="flex flex-1 flex-col p-4">
         <div className="mb-2 flex items-center gap-2 text-[10px]">
           <span className="font-semibold uppercase tracking-wide text-gray-500">
-            {article.category}
+            {categoryLabel(article.category)}
           </span>
           {article.location && (
             <span className="ml-auto flex items-center gap-1 text-gray-500">

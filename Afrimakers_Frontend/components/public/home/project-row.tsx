@@ -4,34 +4,48 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUp, ExternalLink, MessageSquare } from "lucide-react";
-import { flagOf, type Project } from "@/lib/data";
+import { flagOf } from "@/lib/data";
+import type { Project } from "@/types/project";
 import ProjectCommentsModal from "./project-comments-modal";
+import { VoteBurst, useVoteBurst } from "@/components/public/vote-burst";
 
 type Props = {
   project: Project;
   voted: boolean;
-  onVote: (slug: string) => void;
+  /** Total à afficher (inclut déjà le vote de l'utilisateur). */
+  votes: number;
+  onVote: () => void;
 };
 
-export default function ProjectRow({ project, voted, onVote }: Props) {
+export default function ProjectRow({ project, voted, votes, onVote }: Props) {
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const { burst, fire } = useVoteBurst();
 
   return (
     <>
-      <article className="group flex items-center gap-4 rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-sm transition hover:border-[#FF6154]/40 hover:shadow-md">
+      {/* Toute la carte mène au détail : le lien du nom s'étend sur la carte
+          (pseudo-élément), les boutons commentaires/vote restent au-dessus. */}
+      <article className="group relative flex cursor-pointer items-center gap-4 rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-sm transition hover:border-[#FF6154]/40 hover:shadow-md">
         {/* Logo + drapeau */}
         <div className="relative shrink-0">
-          <div
-            className={`flex h-14 w-14 items-center justify-center rounded-xl text-sm font-extrabold ${project.color}`}
-          >
-            {project.initials}
-          </div>
-          <span
-            className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-white text-sm shadow ring-1 ring-[#EAECF0]"
-            title={project.country}
-          >
-            {flagOf(project.country)}
-          </span>
+          {project.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={project.logoUrl} alt="" className="h-14 w-14 rounded-xl object-cover" />
+          ) : (
+            <div
+              className={`flex h-14 w-14 items-center justify-center rounded-xl text-sm font-extrabold ${project.color}`}
+            >
+              {project.initials}
+            </div>
+          )}
+          {project.country && (
+            <span
+              className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-white text-sm shadow ring-1 ring-[#EAECF0]"
+              title={project.country}
+            >
+              {flagOf(project.country)}
+            </span>
+          )}
         </div>
 
         {/* Contenu */}
@@ -40,7 +54,7 @@ export default function ProjectRow({ project, voted, onVote }: Props) {
             <h3 className="text-base font-bold">
               <Link
                 href={`/projets/${project.slug}`}
-                className="inline-flex items-center gap-1 hover:text-[#FF6154]"
+                className="inline-flex items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:text-[#FF6154] focus-visible:after:ring-2 focus-visible:after:ring-[#FF6154]/50"
               >
                 {project.name}
                 <ExternalLink
@@ -71,8 +85,8 @@ export default function ProjectRow({ project, voted, onVote }: Props) {
                 </span>
               ))}
               <span className="ml-1 text-xs text-[#475467]">
-                par <span className="font-medium">{project.creator}</span> •{" "}
-                {project.city}, {project.country}
+                par <span className="font-medium">{project.creator}</span>
+                {(project.city || project.country) && <> • {[project.city, project.country].filter(Boolean).join(", ")}</>}
               </span>
             </div>
 
@@ -80,7 +94,7 @@ export default function ProjectRow({ project, voted, onVote }: Props) {
             <button
               type="button"
               onClick={() => setCommentsOpen(true)}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-[#475467] transition hover:bg-[#F2F4F7] hover:text-[#FF6154]"
+              className="relative z-10 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-[#475467] transition hover:bg-[#F2F4F7] hover:text-[#FF6154]"
               aria-label={`Voir les ${project.comments} commentaires de ${project.name}`}
             >
               <MessageSquare size={14} />
@@ -92,17 +106,22 @@ export default function ProjectRow({ project, voted, onVote }: Props) {
         {/* Vote */}
         <button
           type="button"
-          onClick={() => onVote(project.slug)}
+          onClick={() => {
+            if (!voted) fire();
+            onVote();
+          }}
+          disabled={!project.launchId}
           aria-pressed={voted}
           aria-label={`Voter pour ${project.name}`}
-          className={`flex h-[60px] w-[54px] shrink-0 flex-col items-center justify-center rounded-xl border text-sm font-bold transition ${
+          className={`relative z-10 flex h-[60px] w-[54px] shrink-0 flex-col items-center justify-center rounded-xl border text-sm font-bold transition ${
             voted
               ? "border-[#FF6154] bg-[#FFF1EF] text-[#FF6154]"
               : "border-[#EAECF0] text-[#0C111D] hover:border-[#FF6154] hover:text-[#FF6154]"
           }`}
         >
           <ArrowUp size={16} />
-          {project.votes + (voted ? 1 : 0)}
+          <span className="tabular-nums">{votes}</span>
+          <VoteBurst burst={burst} />
         </button>
       </article>
 

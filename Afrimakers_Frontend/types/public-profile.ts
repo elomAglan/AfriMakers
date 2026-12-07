@@ -1,11 +1,12 @@
 // types/public-profile.ts
-import type { Project, ProjectCategory } from "@/types/project";
+import type { Project } from "@/types/project";
 
 export type PublicProfileStats = {
   projectsCount: number;
+  /** Votes reçus sur l'ensemble des projets publiés. */
   supports: number;
-  followers: number;
-  following: number;
+  /** Commentaires reçus sur l'ensemble des projets publiés. */
+  comments: number;
 };
 
 export type PublicProfileStack = {
@@ -25,6 +26,7 @@ export type PublicProfile = {
   fullName: string;
   headline: string;
   bio: string;
+  avatarUrl?: string;
   city: string;
   country: string;
   countryFlag: string;
@@ -41,4 +43,6 @@ export type PublicProjectCard = Project & {
   coverCaption?: string;
   subtitle?: string;
   status?: "live" | "closed" | "draft";
+  /** Date de lancement (ou de création), pour le tri « Récents ». */
+  launchedAt?: string;
 };

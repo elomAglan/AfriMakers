@@ -1,6 +1,7 @@
 'use client';
 
-import { Search, X, ChevronDown, ShieldCheck } from 'lucide-react';
+import { Search, X, ShieldCheck } from 'lucide-react';
+import { categoryLabel } from '@/lib/news';
 import { NewsCategory } from '@/types/news';
 
 const CATEGORIES: (NewsCategory | 'Toutes')[] = [
@@ -21,6 +22,8 @@ interface NewsFiltersProps {
   onCategoryChange: (c: NewsCategory | 'Toutes') => void;
   country: string;
   onCountryChange: (v: string) => void;
+  /** Pays présents dans les articles : { code, label } (drapeau + nom). */
+  countries: { code: string; label: string }[];
   sourcesVerified: boolean;
   onSourcesVerifiedChange: (v: boolean) => void;
   sortBy: 'recent' | 'popular';
@@ -35,6 +38,7 @@ export function NewsFilters({
   onCategoryChange,
   country,
   onCountryChange,
+  countries,
   sourcesVerified,
   onSourcesVerifiedChange,
   sortBy,
@@ -78,7 +82,7 @@ export function NewsFilters({
                   : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
               }`}
             >
-              {cat}
+              {cat === 'Toutes' ? cat : categoryLabel(cat)}
             </button>
           );
         })}
@@ -86,13 +90,21 @@ export function NewsFilters({
 
       {/* Filtres secondaires */}
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          onClick={() => onCountryChange(country === 'all' ? 'Sénégal' : 'all')}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
-        >
-          {country === 'all' ? 'Tous les pays africains' : country}
-          <ChevronDown className="h-3 w-3" />
-        </button>
+        {countries.length > 0 && (
+          <select
+            value={country}
+            onChange={(e) => onCountryChange(e.target.value)}
+            aria-label="Filtrer par pays"
+            className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 focus:outline-none"
+          >
+            <option value="all">Tous les pays africains</option>
+            {countries.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        )}
 
         <button
           onClick={() => onSourcesVerifiedChange(!sourcesVerified)}
@@ -117,7 +129,7 @@ export function NewsFilters({
 
         <span className="ml-auto flex items-center gap-1.5 text-xs text-gray-500">
           <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-          Affichage de {resultCount} actualité{resultCount > 1 ? 's' : ''} vérifiée{resultCount > 1 ? 's' : ''}
+          {resultCount} actualité{resultCount > 1 ? 's' : ''}
         </span>
       </div>
     </div>

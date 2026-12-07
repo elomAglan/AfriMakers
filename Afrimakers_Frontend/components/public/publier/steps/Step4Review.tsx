@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil, Check, ExternalLink } from "lucide-react";
+import { countryByCode } from "@/lib/african-countries";
 import type { PublishFormData } from "@/types/publish";
 
 type Props = {
@@ -52,7 +53,20 @@ export function Step4Review({ data, goToStep }: Props) {
           </div>
           <div>
             <dt className="text-xs font-medium text-gray-400">Catégorie</dt>
-            <dd className="text-gray-900">{data.category || "—"}</dd>
+            <dd className="text-gray-900">
+              {data.category === "Autre" && data.categoryOther?.trim()
+                ? `Autre · ${data.categoryOther.trim()}`
+                : data.category || "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-gray-400">Pays</dt>
+            <dd className="text-gray-900">
+              {(() => {
+                const c = countryByCode(data.countryCode);
+                return c ? `${c.flag} ${c.name}` : "—";
+              })()}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-gray-400">Site web</dt>
@@ -103,7 +117,7 @@ export function Step4Review({ data, goToStep }: Props) {
               <span key={i}
                 className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700">
                 {t.name}
-                {t.category && <span className="text-gray-400">· {t.category}</span>}
+                {t.category && t.category !== "Autre" && <span className="text-gray-400">· {t.category}</span>}
               </span>
             ))}
           </div>
@@ -119,7 +133,7 @@ export function Step4Review({ data, goToStep }: Props) {
           <div>
             <dt className="text-xs font-medium text-gray-400">Open source</dt>
             <dd>
-              {data.isOpenSource ? (
+              {data.license === "Open Source" ? (
                 <span className="inline-flex items-center gap-1 rounded-md bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">
                   <Check className="h-3 w-3" /> Oui
                 </span>
@@ -128,9 +142,9 @@ export function Step4Review({ data, goToStep }: Props) {
               )}
             </dd>
           </div>
-          {data.isOpenSource && data.github && (
+          {data.github && (
             <div>
-              <dt className="text-xs font-medium text-gray-400">GitHub</dt>
+              <dt className="text-xs font-medium text-gray-400">Dépôt de code</dt>
               <dd>
                 <a href={data.github} target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-primary hover:underline">

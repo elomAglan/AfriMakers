@@ -25,8 +25,8 @@ export function NewsFeed({ articles }: NewsFeedProps) {
         a.excerpt.toLowerCase().includes(q) ||
         a.author.name.toLowerCase().includes(q);
       const matchCat = category === 'Toutes' || a.category === category;
-      const matchCountry = country === 'all' || a.location?.includes(country);
-      const matchVerified = !sourcesVerified || !!a.source.name;
+      const matchCountry = country === 'all' || a.countryCode === country;
+      const matchVerified = !sourcesVerified || !!a.source.verified;
       return matchSearch && matchCat && matchCountry && matchVerified;
     });
 
@@ -40,6 +40,16 @@ export function NewsFeed({ articles }: NewsFeedProps) {
     return result;
   }, [articles, search, category, country, sourcesVerified, sortBy]);
 
+  const countries = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const a of articles) {
+      if (a.countryCode && a.location && !seen.has(a.countryCode)) {
+        seen.set(a.countryCode, `${a.countryFlag ?? ''} ${a.location}`.trim());
+      }
+    }
+    return [...seen].map(([code, label]) => ({ code, label })).sort((x, y) => x.label.localeCompare(y.label, 'fr'));
+  }, [articles]);
+
   return (
     <div className="space-y-6">
       <NewsFilters
@@ -49,6 +59,7 @@ export function NewsFeed({ articles }: NewsFeedProps) {
         onCategoryChange={setCategory}
         country={country}
         onCountryChange={setCountry}
+        countries={countries}
         sourcesVerified={sourcesVerified}
         onSourcesVerifiedChange={setSourcesVerified}
         sortBy={sortBy}
@@ -57,10 +68,7 @@ export function NewsFeed({ articles }: NewsFeedProps) {
       />
 
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold text-gray-900">Dépêches & Développements Récents</h2>
-        <span className="text-xs text-gray-500">
-          Mise à jour en direct via nos correspondants tech
-        </span>
+        <h2 className="text-lg font-bold text-gray-900">Dépêches &amp; développements récents</h2>
       </div>
 
       {filtered.length === 0 ? (

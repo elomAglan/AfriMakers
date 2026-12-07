@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, ArrowUp, Eye } from "lucide-react";
+import { Plus, ArrowUp } from "lucide-react";
 import type { MyProject } from "@/types/project";
 
 type Props = { projects: MyProject[] };
 
 export function MyProjectsHeader({ projects }: Props) {
   const totalVotes = projects.reduce((sum, p) => sum + p.votes, 0);
-  const totalViews = projects.reduce((sum, p) => sum + p.views, 0);
   const publishedCount = projects.filter((p) => p.status === "published").length;
   const draftCount = projects.filter((p) => p.status === "draft").length;
 
@@ -31,9 +30,6 @@ export function MyProjectsHeader({ projects }: Props) {
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 font-semibold text-orange-600">
               <ArrowUp className="h-3 w-3" /> {totalVotes} votes cumulés
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 font-semibold text-green-600">
-              <Eye className="h-3 w-3" /> {totalViews} vues
             </span>
           </div>
           <Link

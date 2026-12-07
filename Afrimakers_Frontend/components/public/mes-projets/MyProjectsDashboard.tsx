@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { toast } from "react-hot-toast";
+import { projectsApi, tokenStore } from "@/lib/api";
 import type { MyProject } from "@/types/project";
 import { MyProjectsHeader } from "./MyProjectsHeader";
 import { MyProjectsToolbar, type SortOption, type FilterOption } from "./MyProjectsToolbar";
@@ -59,10 +61,17 @@ export function MyProjectsDashboard({ projects: initial }: Props) {
   const from = filtered.length === 0 ? 0 : (page - 1) * perPage + 1;
   const to = Math.min(page * perPage, filtered.length);
 
-  function handleDelete(slug: string) {
-    // ⚠️ Ici tu appellerais DELETE /api/projects/[slug]
-    if (!confirm("Supprimer ce projet ? Cette action est irréversible.")) return;
-    setProjects((prev) => prev.filter((p) => p.slug !== slug));
+  async function handleDelete(project: MyProject) {
+    if (!confirm(`Supprimer le brouillon « ${project.name} » ? Cette action est irréversible.`)) return;
+    const token = tokenStore.get();
+    if (!token) return;
+    try {
+      await projectsApi.remove(token, project.id);
+      setProjects((prev) => prev.filter((p) => p.id !== project.id));
+      toast.success("Brouillon supprimé.");
+    } catch {
+      toast.error("Impossible de supprimer ce projet.");
+    }
   }
 
   return (

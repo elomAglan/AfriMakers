@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -11,203 +11,16 @@ import {
   Globe2,
   ArrowRight,
   Sparkles,
-  ChevronDown,
-  Check,
-  Search,
 } from "lucide-react";
 import BrandLogo from "@/components/public/brand-logo";
 import { authApi, tokenStore } from "@/lib/api";
-import { COUNTRIES } from "@/lib/countries";
+import { CountrySelect } from "@/components/ui/country-select";
 
 const REDIRECT_DELAY_MS = 1200;
 const SUBMIT_SIMULATION_MS = 1200;
 
 type Status = "idle" | "loading" | "success" | "error";
 type FieldErrors = { username?: string; country?: string };
-
-/* -------------------------------------------------------------------------- */
-/*  Sélecteur de pays avec recherche (remplace le <select> natif)              */
-/* -------------------------------------------------------------------------- */
-
-const normalize = (value: string) =>
-  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-type CountrySelectProps = {
-  id: string;
-  value: string;
-  onChange: (country: string) => void;
-  disabled?: boolean;
-  invalid?: boolean;
-  describedBy?: string;
-  flags?: Record<string, string>;
-};
-
-function CountrySelect({
-  id,
-  value,
-  onChange,
-  disabled,
-  invalid,
-  describedBy,
-  flags = {},
-}: CountrySelectProps) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-
-  const sorted = useMemo(
-    () => [...COUNTRIES].sort((a, b) => a.localeCompare(b, "fr")),
-    []
-  );
-
-  const options = useMemo(() => {
-    const q = normalize(query.trim());
-    return q ? sorted.filter((c) => normalize(c).includes(q)) : sorted;
-  }, [query, sorted]);
-
-  function openList() {
-    setActive(Math.max(0, sorted.indexOf(value)));
-    setQuery("");
-    setOpen(true);
-  }
-
-  function closeList(returnFocus = false) {
-    setOpen(false);
-    setQuery("");
-    if (returnFocus) triggerRef.current?.focus();
-  }
-
-  function choose(country: string) {
-    onChange(country);
-    closeList(true);
-  }
-
-  // Fermer au clic à l'extérieur
-  useEffect(() => {
-    if (!open) return;
-    const onMouseDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-        setQuery("");
-      }
-    };
-    document.addEventListener("mousedown", onMouseDown);
-    return () => document.removeEventListener("mousedown", onMouseDown);
-  }, [open]);
-
-  // Focus sur la recherche à l'ouverture
-  useEffect(() => {
-    if (open) searchRef.current?.focus();
-  }, [open]);
-
-  // Garder l'option active visible
-  useEffect(() => {
-    if (!open) return;
-    const item = listRef.current?.children[active] as HTMLElement | undefined;
-    item?.scrollIntoView({ block: "nearest" });
-  }, [active, open]);
-
-  function onSearchKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setActive((i) => Math.min(i + 1, options.length - 1));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActive((i) => Math.max(i - 1, 0));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      if (options[active]) choose(options[active]);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      closeList(true);
-    } else if (event.key === "Tab") {
-      closeList();
-    }
-  }
-
-  return (
-    <div ref={rootRef} className="relative">
-      <button
-        ref={triggerRef}
-        id={id}
-        type="button"
-        disabled={disabled}
-        onClick={() => (open ? closeList() : openList())}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-describedby={describedBy}
-        className={`flex w-full items-center justify-between gap-3 rounded-xl border bg-white px-4 py-3 text-left text-[15px] outline-none transition focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 ${
-          invalid
-            ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
-            : "border-gray-200 focus:border-primary focus:ring-primary/20"
-        } ${open ? "border-primary ring-2 ring-primary/20" : ""}`}
-      >
-        <span className={value ? "text-[#0C111D]" : "text-gray-400"}>
-          {value || "Sélectionnez un pays"}
-        </span>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${
-            open ? "rotate-180" : ""
-          }`}
-        />
-      </button>
-
-      {open && (
-        <div className="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
-          <div className="flex items-center gap-2 border-b border-gray-100 px-3.5 py-2.5">
-            <Search className="h-4 w-4 shrink-0 text-gray-400" />
-            <input
-              ref={searchRef}
-              type="text"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setActive(0);
-              }}
-              onKeyDown={onSearchKeyDown}
-              placeholder="Rechercher un pays…"
-              aria-label="Rechercher un pays"
-              className="w-full bg-transparent text-sm text-[#0C111D] outline-none placeholder:text-gray-400"
-            />
-          </div>
-
-          <ul
-            ref={listRef}
-            role="listbox"
-            aria-label="Pays"
-            className="max-h-60 overflow-y-auto py-1"
-          >
-            {options.map((country, i) => (
-              <li
-                key={country}
-                role="option"
-                aria-selected={country === value}
-                onMouseEnter={() => setActive(i)}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => choose(country)}
-                className={`flex cursor-pointer items-center justify-between px-3.5 py-2.5 text-sm ${
-                  i === active ? "bg-gray-50" : ""
-                } ${country === value ? "font-semibold text-primary" : "text-[#0C111D]"}`}
-              >
-                {flags[country] ? `${flags[country]} ` : ""}{country}
-                {country === value && <Check className="h-4 w-4" />}
-              </li>
-            ))}
-            {options.length === 0 && (
-              <li className="px-3.5 py-6 text-center text-sm text-gray-400">
-                Aucun pays trouvé
-              </li>
-            )}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}
 
 /* -------------------------------------------------------------------------- */
 /*  Carte de l'Afrique : silhouette simplifiée + villes de la communauté       */
@@ -288,18 +101,6 @@ function AfricaMap() {
 export default function CompleterProfilPage() {
   const router = useRouter();
   const [currentYear, setCurrentYear] = useState<number | null>(null);
-  const [countryFlags, setCountryFlags] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"}/v1/countries`)
-      .then((r) => r.json())
-      .then((data: { name: string; flag: string }[]) => {
-        const m: Record<string, string> = {};
-        data.forEach((c) => (m[c.name] = c.flag));
-        setCountryFlags(m);
-      })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -345,10 +146,9 @@ export default function CompleterProfilPage() {
       const token = tokenStore.get();
       if (!token) { router.push("/"); return; }
       await authApi.setHandle(token, username);
+      // `country` est déjà un code ISO (ex. « SN »).
       try {
-        const countries = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"}/v1/countries`).then((r) => r.json());
-        const match = (countries as { name: string; code: string }[]).find((c) => c.name === country);
-        if (match) await authApi.setCountry(token, match.code);
+        await authApi.setCountry(token, country);
       } catch {}
       tokenStore.setInitial(username);
       setStatus("success");
@@ -469,9 +269,8 @@ export default function CompleterProfilPage() {
                     setErrors((p) => ({ ...p, country: undefined }));
                 }}
                 disabled={disabled}
-                invalid={!!errors.country}
+                hasError={!!errors.country}
                 describedBy={errors.country ? "country-error" : undefined}
-                flags={countryFlags}
               />
               {errors.country && (
                 <p

@@ -18,13 +18,15 @@ export function NewsCTA() {
             et validée par notre équipe éditoriale avant sa mise en ligne. Les informations
             vérifiées et utiles, sans contenu promotionnel.
           </p>
-          <Link
-            href="/charte-editoriale"
-            className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:text-orange-700"
-          >
-            <FileText className="h-3 w-3" />
-            Consulter la charte éditoriale et le suivi de nos propositions →
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium">
+            <Link href="/charte-editoriale" className="inline-flex items-center gap-1 text-orange-600 hover:text-orange-700">
+              <FileText className="h-3 w-3" />
+              Consulter la charte éditoriale →
+            </Link>
+            <Link href="/mes-propositions" className="text-orange-600 hover:text-orange-700">
+              Suivre mes propositions →
+            </Link>
+          </div>
         </div>
 
         <div className="flex flex-col items-end gap-2">
@@ -35,9 +37,6 @@ export function NewsCTA() {
             <Plus className="h-4 w-4" />
             Proposer une actualité
           </Link>
-          <p className="text-[10px] text-gray-500">
-            Délai de modération moyen : &lt; 2h
-          </p>
         </div>
       </div>
     </section>

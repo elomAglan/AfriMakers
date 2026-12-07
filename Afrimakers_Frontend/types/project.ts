@@ -11,7 +11,8 @@ export type ProjectCategory =
   | "DevTools"
   | "EdTech"
   | "Énergie & Climat"
-  | "Communauté";
+  | "Communauté"
+  | "Autre";
 
 /* -------------------------------------------------------------------------- */
 /*  Projet (niveau liste / carte)                                             */
@@ -32,6 +33,9 @@ export interface Project {
   comments: number;
   color: string;
   featured: boolean;
+  /** Lancement en cours : porte les votes et les commentaires. */
+  launchId?: string;
+  logoUrl?: string;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -75,6 +79,10 @@ export interface ProjectLinks {
 }
 
 export interface ProjectDetailData {
+  /** Lancement en cours (projets publiés via l'API) : porte votes et commentaires. */
+  launchId?: string;
+  /** Modèle de distribution (Open Source, Freemium…). */
+  license?: string;
   longDescription: string;
   features: ProjectFeature[];
   techStack: ProjectTech[];
@@ -93,10 +101,13 @@ export type ProjectDetail = Project & ProjectDetailData;
 export type ProjectStatus = "published" | "draft" | "archived";
 
 export type MyProject = Project & {
+  /** Identifiant API (suppression d'un brouillon). */
+  id: string;
   status: ProjectStatus;
-  views: number;
   createdAt: string; // ISO
   updatedAt: string; // ISO
+  /** Date du lancement en cours, si le projet est publié. */
+  launchDate?: string;
 };
 
 /* -------------------------------------------------------------------------- */

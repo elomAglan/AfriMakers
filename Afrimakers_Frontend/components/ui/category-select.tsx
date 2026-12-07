@@ -1,22 +1,51 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Check } from "lucide-react";
+import {
+  ChevronDown,
+  Check,
+  CodeXml,
+  GraduationCap,
+  HeartPulse,
+  Shapes,
+  Sprout,
+  Sun,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { CATEGORIES } from "@/lib/data";
 import type { ProjectCategory } from "@/types/project";
 
 /* -------------------------------------------------------------------------- */
-/*  Icônes par catégorie (emoji rapide, ou remplace par lucide)               */
+/*  Icône et description par catégorie                                        */
 /* -------------------------------------------------------------------------- */
-const CATEGORY_META: Record<ProjectCategory, { emoji: string; description: string }> = {
-  Fintech: { emoji: "💳", description: "Paiements, banque, blockchain" },
-  AgriTech: { emoji: "🌾", description: "Agriculture, élevage, IoT" },
-  HealthTech: { emoji: "🩺", description: "Santé, télémédecine, IA médicale" },
-  DevTools: { emoji: "🛠️", description: "Outils pour développeurs" },
-  EdTech: { emoji: "📚", description: "Éducation, apprentissage" },
-  "Énergie & Climat": { emoji: "⚡", description: "Énergie, climat, durabilité" },
-  Communauté: { emoji: "🤝", description: "Réseaux, mentorat, social" },
+const CATEGORY_META: Record<ProjectCategory, { icon: LucideIcon; description: string }> = {
+  Fintech: { icon: Wallet, description: "Paiements, banque, blockchain" },
+  AgriTech: { icon: Sprout, description: "Agriculture, élevage, IoT" },
+  HealthTech: { icon: HeartPulse, description: "Santé, télémédecine, IA médicale" },
+  DevTools: { icon: CodeXml, description: "Outils pour développeurs" },
+  EdTech: { icon: GraduationCap, description: "Éducation, apprentissage" },
+  "Énergie & Climat": { icon: Sun, description: "Énergie, climat, durabilité" },
+  Communauté: { icon: Users, description: "Réseaux, mentorat, social" },
+  Autre: { icon: Shapes, description: "Vous ne trouvez pas votre catégorie ? Précisez-la." },
 };
+
+// "Autre" toujours en dernier, séparé des catégories du catalogue.
+const OPTIONS: ProjectCategory[] = [...CATEGORIES.filter((c) => c !== "Autre"), "Autre"];
+
+function CategoryIcon({ category, active = false }: { category: ProjectCategory; active?: boolean }) {
+  const Icon = CATEGORY_META[category].icon;
+  return (
+    <span
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+        active ? "bg-primary/10 text-primary" : "bg-gray-100 text-gray-600"
+      }`}
+    >
+      <Icon className="h-4 w-4" strokeWidth={2} />
+    </span>
+  );
+}
 
 type Props = {
   id?: string;
@@ -31,7 +60,6 @@ export function CategorySelect({ id, value, onChange, hasError }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const selected = value ? CATEGORY_META[value] : null;
 
   // Ferme au clic extérieur
   useEffect(() => {
@@ -55,7 +83,7 @@ export function CategorySelect({ id, value, onChange, hasError }: Props) {
       }
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        setHighlighted((h) => Math.min(h + 1, CATEGORIES.length - 1));
+        setHighlighted((h) => Math.min(h + 1, OPTIONS.length - 1));
       }
       if (e.key === "ArrowUp") {
         e.preventDefault();
@@ -63,7 +91,7 @@ export function CategorySelect({ id, value, onChange, hasError }: Props) {
       }
       if (e.key === "Enter" && highlighted >= 0) {
         e.preventDefault();
-        onChange(CATEGORIES[highlighted]);
+        onChange(OPTIONS[highlighted]);
         setOpen(false);
       }
     }
@@ -93,9 +121,9 @@ export function CategorySelect({ id, value, onChange, hasError }: Props) {
         }`}
       >
         <span className="flex items-center gap-2">
-          {selected ? (
+          {value ? (
             <>
-              <span className="text-base">{selected.emoji}</span>
+              <CategoryIcon category={value} active />
               <span className="font-medium text-gray-900">{value}</span>
             </>
           ) : (
@@ -118,13 +146,15 @@ export function CategorySelect({ id, value, onChange, hasError }: Props) {
           tabIndex={-1}
           className="absolute z-20 mt-2 max-h-80 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-lg"
         >
-          {CATEGORIES.map((cat, i) => {
+          {OPTIONS.map((cat, i) => {
             const meta = CATEGORY_META[cat];
             const isSelected = cat === value;
             const isHighlighted = i === highlighted;
             return (
               <li
                 key={cat}
+                // Trait de séparation avant "Autre"
+                {...(cat === "Autre" ? { "data-other": "" } : {})}
                 role="option"
                 aria-selected={isSelected}
                 onMouseEnter={() => setHighlighted(i)}
@@ -132,11 +162,11 @@ export function CategorySelect({ id, value, onChange, hasError }: Props) {
                   onChange(cat);
                   setOpen(false);
                 }}
-                className={`flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 transition ${
+                className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 transition data-other:mt-1 data-other:border-t data-other:border-gray-100 data-other:rounded-t-none data-other:pt-3 ${
                   isHighlighted ? "bg-orange-50" : "hover:bg-gray-50"
                 }`}
               >
-                <span className="mt-0.5 text-base">{meta.emoji}</span>
+                <CategoryIcon category={cat} active={isSelected || isHighlighted} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <span
