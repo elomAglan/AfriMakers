@@ -5,6 +5,7 @@ import { CreatorExplorer } from '@/components/public/createurs/CreatorExplorer';
 import { CreatorCTA } from '@/components/public/createurs/CreatorCTA';
 import { Creator } from '@/types/creator';
 import { Users, Globe } from 'lucide-react';
+import { SERVER_API_BASE } from "@/lib/server-api";
 
 type ApiCreator = {
   id: string;
@@ -20,7 +21,7 @@ type ApiCreator = {
 type ApiCountry = { code: string; name: string; flag: string };
 
 async function getCreators(limit = 20, offset = 0): Promise<Creator[]> {
-  const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+  const base = SERVER_API_BASE;
   try {
     const [creatorsRes, countriesRes] = await Promise.all([
       fetch(`${base}/v1/creators?limit=${limit}&offset=${offset}`, { cache: "no-store" }),

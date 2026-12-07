@@ -4,12 +4,13 @@ import type { PublicProfile, PublicProjectCard } from "@/types/public-profile";
 import type { ApiProductCard } from "@/lib/api";
 import { countryByCode } from "@/lib/african-countries";
 import { cardToProject } from "@/lib/projects";
+import { SERVER_API_BASE } from "@/lib/server-api";
 
 type Params = { params: Promise<{ handle: string }> };
 
 export const instant = false;
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+const API = SERVER_API_BASE;
 
 /** Profil tel que renvoyé par GET /v1/creators/{handle}. */
 type ApiCreator = {

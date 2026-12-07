@@ -17,6 +17,7 @@ import { ProjectHeader } from "@/components/public/projets/detail/ProjectHeader"
 import { ProjectSections } from "@/components/public/projets/detail/ProjectSections";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { ProjectSidebar } from "@/components/public/projets/detail/ProjectSidebar";
+import { SERVER_API_BASE } from "@/lib/server-api";
 
 // Mode dynamique : supporte les slugs créés via l'API (pas seulement les statiques).
 // Sous cacheComponents, la lecture de params et le fetch non mis en cache
@@ -27,7 +28,7 @@ import { ProjectSidebar } from "@/components/public/projets/detail/ProjectSideba
 // SEO
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+  const base = SERVER_API_BASE;
   try {
     const res = await fetch(`${base}/v1/products/${slug}`, { cache: "no-store" });
     if (res.ok) {
@@ -157,7 +158,7 @@ function ProjectDetailSkeleton() {
 
 async function ProjectDetailContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+  const base = SERVER_API_BASE;
 
   let project: ProjectDetail | null = null;
   let others: Project[] = [];

@@ -4,11 +4,12 @@ import { ProjectExplorer } from '@/components/public/projets/ProjectExplorer';
 import { cardToProject } from '@/lib/projects';
 import type { ApiProductCard } from '@/lib/api';
 import type { Project } from '@/types/project';
+import { SERVER_API_BASE } from "@/lib/server-api";
 
 // L'explorateur filtre côté client : on charge tout le catalogue publié
 // (plafonné à 500 par l'API, largement suffisant à cette taille).
 async function getProjects(): Promise<Project[] | null> {
-  const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
+  const base = SERVER_API_BASE;
   try {
     const res = await fetch(`${base}/v1/products?limit=500`, { cache: 'no-store' });
     if (!res.ok) return null;

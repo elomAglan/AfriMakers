@@ -14,6 +14,8 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Image Docker : serveur autonome minimal (voir Dockerfile). Inchangé sinon.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },

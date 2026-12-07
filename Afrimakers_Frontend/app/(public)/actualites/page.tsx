@@ -6,8 +6,9 @@ import { NewsCTA } from '@/components/public/actualites/NewsCTA';
 import { NewsHero } from '@/components/public/actualites/NewsHero';
 import { withLocation } from '@/lib/news';
 import type { NewsArticle } from '@/types/news';
+import { SERVER_API_BASE } from "@/lib/server-api";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
+const API = SERVER_API_BASE;
 
 type NewsData = { articles: NewsArticle[]; featured: NewsArticle | null } | null;
 

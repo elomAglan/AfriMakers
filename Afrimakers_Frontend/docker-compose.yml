@@ -1,0 +1,21 @@
+# Front AfriMakers dans Docker.
+#
+# L'API Go (yeleen-hunt) tourne sur la machine hôte, port 8080 :
+#   - le navigateur l'appelle via NEXT_PUBLIC_API_URL (http://localhost:8080) ;
+#   - le serveur Next, dans le conteneur, via API_INTERNAL_URL (host.docker.internal).
+#
+# Lancer : docker compose up --build   puis   http://localhost:3000
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+    environment:
+      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://host.docker.internal:8080}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    extra_hosts:
+      # host.docker.internal existe déjà sur Docker Desktop ; nécessaire sous Linux.
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

@@ -8,8 +8,9 @@ import { categoryLabel, relativeTime, withLocation } from '@/lib/news';
 import { Markdown } from '@/components/ui/markdown';
 import { ShareButton } from '@/components/public/projets/detail/ShareButton';
 import { NewsLikeButton } from '@/components/public/actualites/NewsLikeButton';
+import { SERVER_API_BASE } from "@/lib/server-api";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
+const API = SERVER_API_BASE;
 
 async function fetchArticle(slug: string): Promise<NewsArticle | null> {
   try {
